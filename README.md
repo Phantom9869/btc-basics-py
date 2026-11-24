@@ -82,9 +82,10 @@ before PBKDF2-HMAC-SHA512 is applied.
 `xkey decode` parses a BIP 32 `xprv`/`xpub`/`tprv`/`tpub` string into its
 depth, parent fingerprint, child number, chain code and key. `xkey master`
 derives the master private key from a seed with HMAC-SHA512, the same way
-BIP 32 specifies. Child-key derivation is not included, because it needs
-elliptic-curve point arithmetic; the official serialization vectors and
-BIP 39 `xprv` strings are enough to check the format itself.
+BIP 32 specifies. `derive_path` walks a path such as `m/0'/1` using
+secp256k1 point arithmetic, and `neuter` turns an `xprv` into the matching
+`xpub`. The official BIP 32 derivation vectors (including public-child
+derivation) are included in the tests.
 
 `header` parses an 80-byte block header, prints its fields, and checks the
 proof of work: SHA256d of the header (in display byte order) must be less

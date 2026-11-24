@@ -5,14 +5,18 @@ import pytest
 
 from btcbasics import (
     decode_extended_key,
+    derive_child,
+    derive_path,
     encode_extended_key,
     master_from_seed,
     mnemonic_to_seed,
+    neuter,
+    parse_path,
+    private_to_public,
 )
 from btcbasics.bip32 import HARDENED
 
 # Official BIP 32 test vectors (bitcoin/bips bip-0032.mediawiki).
-# Only the serialized keys and seeds are used; child derivation is not.
 VECTORS_MASTER = [
     # (seed hex, xprv, xpub) for chain m of each official vector
     (
@@ -212,3 +216,155 @@ def test_type_and_length_errors():
     key = master_from_seed(bytes.fromhex(VECTORS_MASTER[0][0]))
     assert master_from_seed(bytearray(bytes.fromhex(VECTORS_MASTER[0][0]))) == key
     assert master_from_seed(memoryview(bytes.fromhex(VECTORS_MASTER[0][0]))) == key
+
+
+# Official derivation chains: (seed hex, path, xprv, xpub)
+# Paths use H for hardened, matching the BIP 32 document.
+DERIVATION_VECTORS = [
+    # Vector 1
+    (
+        "000102030405060708090a0b0c0d0e0f",
+        "m/0H",
+        "xprv9uHRZZhk6KAJC1avXpDAp4MDc3sQKNxDiPvvkX8Br5ngLNv1TxvUxt4cV1rGL5hj6KCesnDYUhd7oWgT11eZG7XnxHrnYeSvkzY7d2bhkJ7",
+        "xpub68Gmy5EdvgibQVfPdqkBBCHxA5htiqg55crXYuXoQRKfDBFA1WEjWgP6LHhwBZeNK1VTsfTFUHCdrfp1bgwQ9xv5ski8PX9rL2dZXvgGDnw",
+    ),
+    (
+        "000102030405060708090a0b0c0d0e0f",
+        "m/0H/1",
+        "xprv9wTYmMFdV23N2TdNG573QoEsfRrWKQgWeibmLntzniatZvR9BmLnvSxqu53Kw1UmYPxLgboyZQaXwTCg8MSY3H2EU4pWcQDnRnrVA1xe8fs",
+        "xpub6ASuArnXKPbfEwhqN6e3mwBcDTgzisQN1wXN9BJcM47sSikHjJf3UFHKkNAWbWMiGj7Wf5uMash7SyYq527Hqck2AxYysAA7xmALppuCkwQ",
+    ),
+    (
+        "000102030405060708090a0b0c0d0e0f",
+        "m/0H/1/2H",
+        "xprv9z4pot5VBttmtdRTWfWQmoH1taj2axGVzFqSb8C9xaxKymcFzXBDptWmT7FwuEzG3ryjH4ktypQSAewRiNMjANTtpgP4mLTj34bhnZX7UiM",
+        "xpub6D4BDPcP2GT577Vvch3R8wDkScZWzQzMMUm3PWbmWvVJrZwQY4VUNgqFJPMM3No2dFDFGTsxxpG5uJh7n7epu4trkrX7x7DogT5Uv6fcLW5",
+    ),
+    (
+        "000102030405060708090a0b0c0d0e0f",
+        "m/0H/1/2H/2",
+        "xprvA2JDeKCSNNZky6uBCviVfJSKyQ1mDYahRjijr5idH2WwLsEd4Hsb2Tyh8RfQMuPh7f7RtyzTtdrbdqqsunu5Mm3wDvUAKRHSC34sJ7in334",
+        "xpub6FHa3pjLCk84BayeJxFW2SP4XRrFd1JYnxeLeU8EqN3vDfZmbqBqaGJAyiLjTAwm6ZLRQUMv1ZACTj37sR62cfN7fe5JnJ7dh8zL4fiyLHV",
+    ),
+    (
+        "000102030405060708090a0b0c0d0e0f",
+        "m/0H/1/2H/2/1000000000",
+        "xprvA41z7zogVVwxVSgdKUHDy1SKmdb533PjDz7J6N6mV6uS3ze1ai8FHa8kmHScGpWmj4WggLyQjgPie1rFSruoUihUZREPSL39UNdE3BBDu76",
+        "xpub6H1LXWLaKsWFhvm6RVpEL9P4KfRZSW7abD2ttkWP3SSQvnyA8FSVqNTEcYFgJS2UaFcxupHiYkro49S8yGasTvXEYBVPamhGW6cFJodrTHy",
+    ),
+    # Vector 2
+    (
+        "fffcf9f6f3f0edeae7e4e1dedbd8d5d2cfccc9c6c3c0bdbab7b4b1aeaba8a5a29f9c999693908d8a8784817e7b7875726f6c696663605d5a5754514e4b484542",
+        "m/0",
+        "xprv9vHkqa6EV4sPZHYqZznhT2NPtPCjKuDKGY38FBWLvgaDx45zo9WQRUT3dKYnjwih2yJD9mkrocEZXo1ex8G81dwSM1fwqWpWkeS3v86pgKt",
+        "xpub69H7F5d8KSRgmmdJg2KhpAK8SR3DjMwAdkxj3ZuxV27CprR9LgpeyGmXUbC6wb7ERfvrnKZjXoUmmDznezpbZb7ap6r1D3tgFxHmwMkQTPH",
+    ),
+    (
+        "fffcf9f6f3f0edeae7e4e1dedbd8d5d2cfccc9c6c3c0bdbab7b4b1aeaba8a5a29f9c999693908d8a8784817e7b7875726f6c696663605d5a5754514e4b484542",
+        "m/0/2147483647H",
+        "xprv9wSp6B7kry3Vj9m1zSnLvN3xH8RdsPP1Mh7fAaR7aRLcQMKTR2vidYEeEg2mUCTAwCd6vnxVrcjfy2kRgVsFawNzmjuHc2YmYRmagcEPdU9",
+        "xpub6ASAVgeehLbnwdqV6UKMHVzgqAG8Gr6riv3Fxxpj8ksbH9ebxaEyBLZ85ySDhKiLDBrQSARLq1uNRts8RuJiHjaDMBU4Zn9h8LZNnBC5y4a",
+    ),
+    (
+        "fffcf9f6f3f0edeae7e4e1dedbd8d5d2cfccc9c6c3c0bdbab7b4b1aeaba8a5a29f9c999693908d8a8784817e7b7875726f6c696663605d5a5754514e4b484542",
+        "m/0/2147483647H/1",
+        "xprv9zFnWC6h2cLgpmSA46vutJzBcfJ8yaJGg8cX1e5StJh45BBciYTRXSd25UEPVuesF9yog62tGAQtHjXajPPdbRCHuWS6T8XA2ECKADdw4Ef",
+        "xpub6DF8uhdarytz3FWdA8TvFSvvAh8dP3283MY7p2V4SeE2wyWmG5mg5EwVvmdMVCQcoNJxGoWaU9DCWh89LojfZ537wTfunKau47EL2dhHKon",
+    ),
+    (
+        "fffcf9f6f3f0edeae7e4e1dedbd8d5d2cfccc9c6c3c0bdbab7b4b1aeaba8a5a29f9c999693908d8a8784817e7b7875726f6c696663605d5a5754514e4b484542",
+        "m/0/2147483647H/1/2147483646H",
+        "xprvA1RpRA33e1JQ7ifknakTFpgNXPmW2YvmhqLQYMmrj4xJXXWYpDPS3xz7iAxn8L39njGVyuoseXzU6rcxFLJ8HFsTjSyQbLYnMpCqE2VbFWc",
+        "xpub6ERApfZwUNrhLCkDtcHTcxd75RbzS1ed54G1LkBUHQVHQKqhMkhgbmJbZRkrgZw4koxb5JaHWkY4ALHY2grBGRjaDMzQLcgJvLJuZZvRcEL",
+    ),
+    (
+        "fffcf9f6f3f0edeae7e4e1dedbd8d5d2cfccc9c6c3c0bdbab7b4b1aeaba8a5a29f9c999693908d8a8784817e7b7875726f6c696663605d5a5754514e4b484542",
+        "m/0/2147483647H/1/2147483646H/2",
+        "xprvA2nrNbFZABcdryreWet9Ea4LvTJcGsqrMzxHx98MMrotbir7yrKCEXw7nadnHM8Dq38EGfSh6dqA9QWTyefMLEcBYJUuekgW4BYPJcr9E7j",
+        "xpub6FnCn6nSzZAw5Tw7cgR9bi15UV96gLZhjDstkXXxvCLsUXBGXPdSnLFbdpq8p9HmGsApME5hQTZ3emM2rnY5agb9rXpVGyy3bdW6EEgAtqt",
+    ),
+    # Vector 3
+    (
+        "4b381541583be4423346c643850da4b320e46a87ae3d2a4e6da11eba819cd4acba45d239319ac14f863b8d5ab5a0d0c64d2e8a1e7d1457df2e5a3c51c73235be",
+        "m/0H",
+        "xprv9uPDJpEQgRQfDcW7BkF7eTya6RPxXeJCqCJGHuCJ4GiRVLzkTXBAJMu2qaMWPrS7AANYqdq6vcBcBUdJCVVFceUvJFjaPdGZ2y9WACViL4L",
+        "xpub68NZiKmJWnxxS6aaHmn81bvJeTESw724CRDs6HbuccFQN9Ku14VQrADWgqbhhTHBaohPX4CjNLf9fq9MYo6oDaPPLPxSb7gwQN3ih19Zm4Y",
+    ),
+    # Vector 4
+    (
+        "3ddd5602285899a946114506157c7997e5444528f3003f6134712147db19b678",
+        "m/0H",
+        "xprv9vB7xEWwNp9kh1wQRfCCQMnZUEG21LpbR9NPCNN1dwhiZkjjeGRnaALmPXCX7SgjFTiCTT6bXes17boXtjq3xLpcDjzEuGLQBM5ohqkao9G",
+        "xpub69AUMk3qDBi3uW1sXgjCmVjJ2G6WQoYSnNHyzkmdCHEhSZ4tBok37xfFEqHd2AddP56Tqp4o56AePAgCjYdvpW2PU2jbUPFKsav5ut6Ch1m",
+    ),
+    (
+        "3ddd5602285899a946114506157c7997e5444528f3003f6134712147db19b678",
+        "m/0H/1H",
+        "xprv9xJocDuwtYCMNAo3Zw76WENQeAS6WGXQ55RCy7tDJ8oALr4FWkuVoHJeHVAcAqiZLE7Je3vZJHxspZdFHfnBEjHqU5hG1Jaj32dVoS6XLT1",
+        "xpub6BJA1jSqiukeaesWfxe6sNK9CCGaujFFSJLomWHprUL9DePQ4JDkM5d88n49sMGJxrhpjazuXYWdMf17C9T5XnxkopaeS7jGk1GyyVziaMt",
+    ),
+]
+
+
+@pytest.mark.parametrize("seed, path, xprv, xpub", DERIVATION_VECTORS)
+def test_official_child_derivation(seed, path, xprv, xpub):
+    master = master_from_seed(bytes.fromhex(seed))
+    child = derive_path(master, path)
+    assert encode_extended_key(child) == xprv
+    assert encode_extended_key(neuter(child)) == xpub
+    # Public derivation must match whenever the last step is not hardened.
+    if not path.endswith("H") and not path.endswith("'"):
+        parent_path, last = path.rsplit("/", 1)
+        parent_pub = neuter(derive_path(master, parent_path))
+        from_pub = derive_path(parent_pub, "m/" + last)
+        assert encode_extended_key(from_pub) == xpub
+
+
+def test_parse_path_accepts_common_suffixes():
+    assert parse_path("m") == []
+    assert parse_path("M") == []
+    assert parse_path("") == []
+    assert parse_path("m/0'/1/2h/3H") == [
+        HARDENED,
+        1,
+        HARDENED + 2,
+        HARDENED + 3,
+    ]
+    assert parse_path("0/1") == [0, 1]
+
+
+def test_parse_path_rejects_bad_segments():
+    with pytest.raises(ValueError, match="empty segment"):
+        parse_path("m//0")
+    with pytest.raises(ValueError, match="invalid derivation path"):
+        parse_path("m/foo")
+    with pytest.raises(ValueError, match="2\\^31"):
+        parse_path("m/2147483648")
+    with pytest.raises(TypeError, match="expected str"):
+        parse_path(b"m/0")
+
+
+def test_hardened_child_cannot_be_derived_from_a_public_key():
+    master = master_from_seed(bytes.fromhex(VECTORS_MASTER[0][0]))
+    pub = neuter(master)
+    with pytest.raises(ValueError, match="hardened"):
+        derive_child(pub, HARDENED)
+    with pytest.raises(ValueError, match="hardened"):
+        derive_path(pub, "m/0H")
+
+
+def test_private_to_public_is_compressed_generator_for_key_one():
+    assert private_to_public(b"\x00" * 31 + b"\x01") == (
+        bytes.fromhex("0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798")
+    )
+
+
+def test_neuter_leaves_a_public_key_unchanged():
+    xpub = decode_extended_key(VECTORS_MASTER[0][2])
+    assert neuter(xpub) is xpub
+
+
+def test_derive_path_m_returns_the_same_key():
+    master = master_from_seed(bytes.fromhex(VECTORS_MASTER[0][0]))
+    assert derive_path(master, "m") == master
+    assert derive_path(master, []) == master
