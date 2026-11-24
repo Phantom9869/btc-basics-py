@@ -2,7 +2,7 @@ import argparse
 import json
 import sys
 
-from .bip32 import decode_extended_key, encode_extended_key, master_from_seed
+from .bip32 import decode_extended_key, derive_path, encode_extended_key, master_from_seed, neuter
 from .block import parse_block_header
 from .bip39 import mnemonic_to_entropy, mnemonic_to_seed
 from .amount import btc_to_sats, format_btc, sats_to_btc
@@ -391,6 +391,26 @@ def cmd_xkey_master(args):
     _emit(args, text=encoded, data=_xkey_data(key))
 
 
+def cmd_xkey_derive(args):
+    try:
+        key = derive_path(decode_extended_key(args.key), args.path)
+    except (TypeError, ValueError) as e:
+        print(f"invalid: {e}", file=sys.stderr)
+        return 1
+    encoded = encode_extended_key(key)
+    _emit(args, text=encoded, data=_xkey_data(key))
+
+
+def cmd_xkey_pub(args):
+    try:
+        key = neuter(decode_extended_key(args.key))
+    except (TypeError, ValueError) as e:
+        print(f"invalid: {e}", file=sys.stderr)
+        return 1
+    encoded = encode_extended_key(key)
+    _emit(args, text=encoded, data=_xkey_data(key))
+
+
 
 def cmd_header(args):
     try:
@@ -609,7 +629,7 @@ def main(argv=None):
 
 
     p = sub.add_parser("xkey", parents=[shared],
-                       help="decode a BIP 32 extended key or derive a master key from a seed")
+                       help="decode, derive, or build a BIP 32 extended key")
     xkey_sub = p.add_subparsers(dest="xkey_command", required=True)
     pd = xkey_sub.add_parser("decode", parents=[shared], help="decode an xprv, xpub, tprv or tpub")
     pd.add_argument("key", help="BIP 32 extended key")
@@ -618,6 +638,13 @@ def main(argv=None):
     pm.add_argument("seed", type=parse_hex, help="BIP 32 or BIP 39 seed as hex")
     pm.add_argument("--testnet", action="store_true")
     pm.set_defaults(func=cmd_xkey_master)
+    pder = xkey_sub.add_parser("derive", parents=[shared], help="derive a child along a path such as m/0'/1")
+    pder.add_argument("key", help="parent xprv, xpub, tprv or tpub")
+    pder.add_argument("path", help="derivation path, for example m/0H/1")
+    pder.set_defaults(func=cmd_xkey_derive)
+    ppub = xkey_sub.add_parser("pub", parents=[shared], help="return the xpub or tpub for an extended key")
+    ppub.add_argument("key", help="xprv, xpub, tprv or tpub")
+    ppub.set_defaults(func=cmd_xkey_pub)
 
 
     p = sub.add_parser("header", parents=[shared],

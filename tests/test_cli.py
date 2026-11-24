@@ -470,6 +470,56 @@ def test_json_xkey_master(capsys):
     assert "private_key" in data
 
 
+XPRV_V1_0H_1 = (
+    "xprv9wTYmMFdV23N2TdNG573QoEsfRrWKQgWeibmLntzniatZvR9BmLnvSxqu53Kw1UmYPxLgboyZQaXwTCg8MSY3H2EU4pWcQDnRnrVA1xe8fs"
+)
+XPUB_V1_0H_1 = (
+    "xpub6ASuArnXKPbfEwhqN6e3mwBcDTgzisQN1wXN9BJcM47sSikHjJf3UFHKkNAWbWMiGj7Wf5uMash7SyYq527Hqck2AxYysAA7xmALppuCkwQ"
+)
+XPUB_V1_0H = (
+    "xpub68Gmy5EdvgibQVfPdqkBBCHxA5htiqg55crXYuXoQRKfDBFA1WEjWgP6LHhwBZeNK1VTsfTFUHCdrfp1bgwQ9xv5ski8PX9rL2dZXvgGDnw"
+)
+XPRV_V1_0H = (
+    "xprv9uHRZZhk6KAJC1avXpDAp4MDc3sQKNxDiPvvkX8Br5ngLNv1TxvUxt4cV1rGL5hj6KCesnDYUhd7oWgT11eZG7XnxHrnYeSvkzY7d2bhkJ7"
+)
+
+
+def test_xkey_derive(capsys):
+    assert main(["xkey", "derive", XPRV_V1, "m/0H/1"]) == 0
+    assert capsys.readouterr().out.strip() == XPRV_V1_0H_1
+
+
+def test_xkey_derive_from_public_parent(capsys):
+    assert main(["xkey", "derive", XPUB_V1_0H, "m/1"]) == 0
+    assert capsys.readouterr().out.strip() == XPUB_V1_0H_1
+
+
+def test_xkey_derive_rejects_hardened_from_public(capsys):
+    assert main(["xkey", "derive", XPUB_V1, "m/0H"]) == 1
+    assert "hardened" in capsys.readouterr().err
+
+
+def test_xkey_derive_rejects_bad_path(capsys):
+    assert main(["xkey", "derive", XPRV_V1, "m/foo"]) == 1
+    assert "invalid:" in capsys.readouterr().err
+
+
+def test_xkey_pub(capsys):
+    assert main(["xkey", "pub", XPRV_V1]) == 0
+    assert capsys.readouterr().out.strip() == XPUB_V1
+    assert main(["xkey", "pub", XPUB_V1]) == 0
+    assert capsys.readouterr().out.strip() == XPUB_V1
+
+
+def test_json_xkey_derive(capsys):
+    assert main(["--json", "xkey", "derive", XPRV_V1, "m/0H"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["encoded"] == XPRV_V1_0H
+    assert data["depth"] == 1
+    assert data["hardened"] is True
+    assert "private_key" in data
+
+
 GENESIS_HEADER = (
     "0100000000000000000000000000000000000000000000000000000000000000"
     "000000003ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa"
