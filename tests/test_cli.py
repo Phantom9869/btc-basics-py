@@ -520,6 +520,57 @@ def test_json_xkey_derive(capsys):
     assert "private_key" in data
 
 
+# Official BIP 32 vector 1 master key: HASH160(compressed pubkey) as P2PKH / P2WPKH.
+XPRV_V1_P2PKH = "15mKKb2eos1hWa6tisdPwwDC1a5J1y9nma"
+XPRV_V1_P2WPKH = "bc1qx3ppj0smkuy3d6g525sh9n2w9k7fm7q3x30rtg"
+TPRV_V1 = (
+    "tprv8ZgxMBicQKsPeDgjzdC36fs6bMjGApWDNLR9erAXMs5skhMv36j9MV5ecvfav"
+    "ji5khqjWaWSFhN3YcCUUdiKH6isR4Pwy3U5y5egddBr16m"
+)
+TPRV_V1_P2PKH = "mkHGce7dctSxHgaWSSbmmrRWsZfzz7MxMk"
+TPRV_V1_P2WPKH = "tb1qx3ppj0smkuy3d6g525sh9n2w9k7fm7q3vh5ssm"
+
+
+def test_xkey_address_from_xprv_and_xpub(capsys):
+    assert main(["xkey", "address", XPRV_V1]) == 0
+    out = capsys.readouterr().out
+    assert f"p2pkh: {XPRV_V1_P2PKH}" in out
+    assert f"p2wpkh: {XPRV_V1_P2WPKH}" in out
+    assert main(["xkey", "address", XPUB_V1]) == 0
+    assert capsys.readouterr().out == out
+
+
+def test_xkey_address_type_prints_only_that_address(capsys):
+    assert main(["xkey", "address", XPRV_V1, "--type", "p2pkh"]) == 0
+    assert capsys.readouterr().out.strip() == XPRV_V1_P2PKH
+    assert main(["xkey", "address", XPUB_V1, "--type", "p2wpkh"]) == 0
+    assert capsys.readouterr().out.strip() == XPRV_V1_P2WPKH
+
+
+def test_xkey_address_uses_testnet_prefixes(capsys):
+    assert main(["xkey", "address", TPRV_V1, "--type", "p2pkh"]) == 0
+    assert capsys.readouterr().out.strip() == TPRV_V1_P2PKH
+    assert main(["xkey", "address", TPRV_V1, "--type", "p2wpkh"]) == 0
+    assert capsys.readouterr().out.strip() == TPRV_V1_P2WPKH
+
+
+def test_json_xkey_address(capsys):
+    assert main(["--json", "xkey", "address", XPRV_V1]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["p2pkh"] == XPRV_V1_P2PKH
+    assert data["p2wpkh"] == XPRV_V1_P2WPKH
+    assert data["network"] == "mainnet"
+    assert main(["--json", "xkey", "address", XPRV_V1, "--type", "p2wpkh"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["type"] == "p2wpkh"
+    assert data["address"] == XPRV_V1_P2WPKH
+
+
+def test_xkey_address_rejects_a_bad_key(capsys):
+    assert main(["xkey", "address", XPRV_V1[:-1] + "L"]) == 1
+    assert "invalid:" in capsys.readouterr().err
+
+
 GENESIS_HEADER = (
     "0100000000000000000000000000000000000000000000000000000000000000"
     "000000003ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa"

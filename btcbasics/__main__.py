@@ -2,7 +2,7 @@ import argparse
 import json
 import sys
 
-from .bip32 import decode_extended_key, derive_path, encode_extended_key, master_from_seed, neuter
+from .bip32 import decode_extended_key, derive_path, encode_extended_key, master_from_seed, neuter, private_to_public
 from .block import parse_block_header
 from .bip39 import mnemonic_to_entropy, mnemonic_to_seed
 from .amount import btc_to_sats, format_btc, sats_to_btc
@@ -411,6 +411,41 @@ def cmd_xkey_pub(args):
     _emit(args, text=encoded, data=_xkey_data(key))
 
 
+def _xkey_pubkey(key):
+    return key.key if not key.private else private_to_public(key.key)
+
+
+def cmd_xkey_address(args):
+    try:
+        key = decode_extended_key(args.key)
+        pubkey = _xkey_pubkey(key)
+        testnet = key.network == "testnet"
+        addresses = {
+            "p2pkh": p2pkh_address(pubkey, testnet=testnet),
+            "p2wpkh": p2wpkh_address(pubkey, testnet=testnet),
+        }
+    except (TypeError, ValueError) as e:
+        print(f"invalid: {e}", file=sys.stderr)
+        return 1
+    if args.type:
+        kind = args.type
+        text = addresses[kind]
+        data = {
+            "type": kind,
+            "address": text,
+            "network": key.network,
+            "public_key": pubkey.hex(),
+        }
+    else:
+        text = f"p2pkh: {addresses['p2pkh']}\np2wpkh: {addresses['p2wpkh']}"
+        data = {
+            "p2pkh": addresses["p2pkh"],
+            "p2wpkh": addresses["p2wpkh"],
+            "network": key.network,
+            "public_key": pubkey.hex(),
+        }
+    _emit(args, text=text, data=data)
+
 
 def cmd_header(args):
     try:
@@ -645,6 +680,11 @@ def main(argv=None):
     ppub = xkey_sub.add_parser("pub", parents=[shared], help="return the xpub or tpub for an extended key")
     ppub.add_argument("key", help="xprv, xpub, tprv or tpub")
     ppub.set_defaults(func=cmd_xkey_pub)
+    paddr = xkey_sub.add_parser("address", parents=[shared], help="build a P2PKH or P2WPKH address from an extended key")
+    paddr.add_argument("key", help="xprv, xpub, tprv or tpub")
+    paddr.add_argument("--type", choices=("p2pkh", "p2wpkh"),
+                       help="print only this address type (default: both)")
+    paddr.set_defaults(func=cmd_xkey_address)
 
 
     p = sub.add_parser("header", parents=[shared],
