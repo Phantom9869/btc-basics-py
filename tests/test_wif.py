@@ -1,5 +1,6 @@
 import pytest
 
+from btcbasics.address import addresses_from_wif
 from btcbasics.wif import WIFKey, decode_wif, encode_wif
 
 # Published uncompressed WIF vector (bitcoin.it Wallet import format).
@@ -52,3 +53,47 @@ def test_decode_wif_rejects_bad_compressed_flag():
     bogus = b58encode_check(b"\x80" + PRIVKEY + b"\x02")
     with pytest.raises(ValueError, match="compressed flag"):
         decode_wif(bogus)
+
+
+# Published addresses for the bitcoin.it WIF vectors.
+WIF_UNCOMPRESSED_P2PKH = "1GAehh7TsJAHuUAeKZcXf5CnwuGuGgyX2S"
+WIF_COMPRESSED = "KxFC1jmwwCoACiCAWZ3eXa96mBM6tb3TYzGmf6YwgdGWZgawvrtJ"
+WIF_COMPRESSED_P2PKH = "1J7mdg5rbQyUHENYdx39WVWK7fsLpEoXZy"
+WIF_COMPRESSED_P2WPKH = "bc1qh0q7g23e6pdye3sh2ttfvwmld8gfhvnmmfxuck"
+WIF_TESTNET = "cNcBUemoNGVRN9fRtxrmtteAPQeWZ399d2REmX1TBjvWpRfNMy91"
+WIF_TESTNET_P2PKH = "mxdivjAqQSQj4LrAMX1XLQidyfU3pCWeS7"
+WIF_TESTNET_P2WPKH = "tb1qh0q7g23e6pdye3sh2ttfvwmld8gfhvnm30a0r9"
+WIF_UNCOMPRESSED_PUB = bytes.fromhex(
+    "04d0de0aaeaefad02b8bdc8a01a1b8b11c696bd3d66a2c5f10780d95b7df42645c"
+    "d85228a6fb29940e858e7e55842ae2bd115d1ed7cc0e82d934e929c97648cb0a"
+)
+
+
+def test_addresses_from_uncompressed_wif():
+    got = addresses_from_wif(WIF_UNCOMPRESSED)
+    assert got.p2pkh == WIF_UNCOMPRESSED_P2PKH
+    assert got.p2wpkh is None
+    assert got.compressed is False
+    assert got.testnet is False
+    assert got.public_key == WIF_UNCOMPRESSED_PUB
+
+
+def test_addresses_from_compressed_wif():
+    got = addresses_from_wif(WIF_COMPRESSED)
+    assert got.p2pkh == WIF_COMPRESSED_P2PKH
+    assert got.p2wpkh == WIF_COMPRESSED_P2WPKH
+    assert got.compressed is True
+    assert got.testnet is False
+
+
+def test_addresses_from_testnet_wif():
+    got = addresses_from_wif(WIF_TESTNET)
+    assert got.p2pkh == WIF_TESTNET_P2PKH
+    assert got.p2wpkh == WIF_TESTNET_P2WPKH
+    assert got.testnet is True
+    assert got.compressed is True
+
+
+def test_addresses_from_wif_rejects_a_payment_address():
+    with pytest.raises(ValueError, match="not a WIF version byte"):
+        addresses_from_wif(WIF_UNCOMPRESSED_P2PKH)

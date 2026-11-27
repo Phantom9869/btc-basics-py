@@ -688,3 +688,62 @@ def test_json_merkle(capsys):
     data = json.loads(capsys.readouterr().out)
     assert data["merkle_root"] == BLOCK_170_ROOT
     assert data["transactions"] == 2
+
+
+# bitcoin.it uncompressed WIF, and the compressed WIF of a second published key.
+WIF_COMPRESSED = "KxFC1jmwwCoACiCAWZ3eXa96mBM6tb3TYzGmf6YwgdGWZgawvrtJ"
+WIF_COMPRESSED_P2PKH = "1J7mdg5rbQyUHENYdx39WVWK7fsLpEoXZy"
+WIF_COMPRESSED_P2WPKH = "bc1qh0q7g23e6pdye3sh2ttfvwmld8gfhvnmmfxuck"
+WIF_UNCOMPRESSED_P2PKH = "1GAehh7TsJAHuUAeKZcXf5CnwuGuGgyX2S"
+WIF_TESTNET = "cNcBUemoNGVRN9fRtxrmtteAPQeWZ399d2REmX1TBjvWpRfNMy91"
+WIF_TESTNET_P2PKH = "mxdivjAqQSQj4LrAMX1XLQidyfU3pCWeS7"
+WIF_TESTNET_P2WPKH = "tb1qh0q7g23e6pdye3sh2ttfvwmld8gfhvnm30a0r9"
+
+
+def test_wif_address_uncompressed(capsys):
+    assert main(["wif", "address", WIF_UNCOMPRESSED]) == 0
+    out = capsys.readouterr().out
+    assert f"p2pkh: {WIF_UNCOMPRESSED_P2PKH}" in out
+    assert "p2wpkh:" not in out
+
+
+def test_wif_address_compressed(capsys):
+    assert main(["wif", "address", WIF_COMPRESSED]) == 0
+    out = capsys.readouterr().out
+    assert f"p2pkh: {WIF_COMPRESSED_P2PKH}" in out
+    assert f"p2wpkh: {WIF_COMPRESSED_P2WPKH}" in out
+
+
+def test_wif_address_type_prints_only_that_address(capsys):
+    assert main(["wif", "address", WIF_COMPRESSED, "--type", "p2wpkh"]) == 0
+    assert capsys.readouterr().out.strip() == WIF_COMPRESSED_P2WPKH
+
+
+def test_wif_address_rejects_p2wpkh_for_uncompressed(capsys):
+    assert main(["wif", "address", WIF_UNCOMPRESSED, "--type", "p2wpkh"]) == 1
+    assert "compressed" in capsys.readouterr().err
+
+
+def test_wif_address_uses_testnet_prefixes(capsys):
+    assert main(["wif", "address", WIF_TESTNET, "--type", "p2pkh"]) == 0
+    assert capsys.readouterr().out.strip() == WIF_TESTNET_P2PKH
+    assert main(["wif", "address", WIF_TESTNET, "--type", "p2wpkh"]) == 0
+    assert capsys.readouterr().out.strip() == WIF_TESTNET_P2WPKH
+
+
+def test_json_wif_address(capsys):
+    assert main(["--json", "wif", "address", WIF_COMPRESSED]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["p2pkh"] == WIF_COMPRESSED_P2PKH
+    assert data["p2wpkh"] == WIF_COMPRESSED_P2WPKH
+    assert data["network"] == "mainnet"
+    assert data["compressed"] is True
+    assert main(["--json", "wif", "address", WIF_UNCOMPRESSED, "--type", "p2pkh"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["address"] == WIF_UNCOMPRESSED_P2PKH
+    assert data["type"] == "p2pkh"
+
+
+def test_wif_address_rejects_a_bad_key(capsys):
+    assert main(["wif", "address", WIF_UNCOMPRESSED[:-1] + "A"]) == 1
+    assert "invalid" in capsys.readouterr().err

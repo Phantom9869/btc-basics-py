@@ -5,6 +5,7 @@ from typing import NamedTuple, Optional
 from .base58 import b58decode_check, b58encode_check
 from .bech32 import BECH32, BECH32M, CHARSET, bech32_decode_any, bech32_encode, convertbits
 from .hashes import BytesLike, _as_bytes, hash160
+from .bip32 import private_to_public
 from .wif import MAINNET_WIF, TESTNET_WIF, decode_wif
 
 MAINNET_P2PKH = 0x00
@@ -93,6 +94,35 @@ def p2wpkh_address(data: BytesLike, *, testnet: bool = False) -> str:
     else:
         raise ValueError("p2wpkh_address() expects a 20-byte HASH160 or a 33-byte compressed public key")
     return encode_segwit_address(program, version=0, testnet=testnet)
+
+
+
+class WIFAddresses(NamedTuple):
+    public_key: bytes
+    compressed: bool
+    testnet: bool
+    p2pkh: str
+    p2wpkh: Optional[str]
+
+
+def addresses_from_wif(s: str) -> WIFAddresses:
+    """Build payment addresses from a WIF private key.
+
+    P2PKH uses the compressed or uncompressed public key matching the
+    WIF flag. P2WPKH is only produced for compressed keys; BIP 141
+    requires them.
+    """
+    key = decode_wif(s)
+    pubkey = private_to_public(key.private_key, compressed=key.compressed)
+    p2pkh = p2pkh_address(pubkey, testnet=key.testnet)
+    p2wpkh = p2wpkh_address(pubkey, testnet=key.testnet) if key.compressed else None
+    return WIFAddresses(
+        public_key=pubkey,
+        compressed=key.compressed,
+        testnet=key.testnet,
+        p2pkh=p2pkh,
+        p2wpkh=p2wpkh,
+    )
 
 
 def p2wsh_address(script_hash: BytesLike, *, testnet: bool = False) -> str:

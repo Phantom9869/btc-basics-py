@@ -6,7 +6,7 @@ from .bip32 import decode_extended_key, derive_path, encode_extended_key, master
 from .block import parse_block_header
 from .bip39 import mnemonic_to_entropy, mnemonic_to_seed
 from .amount import btc_to_sats, format_btc, sats_to_btc
-from .address import address_to_scriptpubkey, decode_segwit_address, identify_address, p2pkh_address, p2sh_address, p2tr_address, p2wpkh_address, p2wsh_address, scriptpubkey_to_address, segwit_script_type
+from .address import address_to_scriptpubkey, addresses_from_wif, decode_segwit_address, identify_address, p2pkh_address, p2sh_address, p2tr_address, p2wpkh_address, p2wsh_address, scriptpubkey_to_address, segwit_script_type
 from .base58 import b58decode_check, b58encode_check
 from .hashes import hash160, sha256, sha256d
 from .merkle import merkle_root
@@ -209,6 +209,48 @@ def cmd_wif_decode(args):
             "testnet": key.testnet,
         },
     )
+    return 0
+
+
+
+def cmd_wif_address(args):
+    try:
+        addrs = addresses_from_wif(args.wif)
+    except (TypeError, ValueError) as e:
+        print(f"invalid: {e}", file=sys.stderr)
+        return 1
+    if args.type == "p2wpkh" and addrs.p2wpkh is None:
+        print("invalid: P2WPKH requires a compressed WIF key", file=sys.stderr)
+        return 1
+    network = "testnet" if addrs.testnet else "mainnet"
+    if args.type:
+        kind = args.type
+        text = addrs.p2pkh if kind == "p2pkh" else addrs.p2wpkh
+        data = {
+            "type": kind,
+            "address": text,
+            "network": network,
+            "compressed": addrs.compressed,
+            "public_key": addrs.public_key.hex(),
+        }
+    elif addrs.p2wpkh is None:
+        text = f"p2pkh: {addrs.p2pkh}"
+        data = {
+            "p2pkh": addrs.p2pkh,
+            "network": network,
+            "compressed": addrs.compressed,
+            "public_key": addrs.public_key.hex(),
+        }
+    else:
+        text = f"p2pkh: {addrs.p2pkh}\np2wpkh: {addrs.p2wpkh}"
+        data = {
+            "p2pkh": addrs.p2pkh,
+            "p2wpkh": addrs.p2wpkh,
+            "network": network,
+            "compressed": addrs.compressed,
+            "public_key": addrs.public_key.hex(),
+        }
+    _emit(args, text=text, data=data)
     return 0
 
 
@@ -625,7 +667,7 @@ def main(argv=None):
     p.add_argument("address")
     p.set_defaults(func=cmd_validate)
 
-    p = sub.add_parser("wif", parents=[shared], help="encode or decode a Wallet Import Format key")
+    p = sub.add_parser("wif", parents=[shared], help="encode, decode, or build an address from a Wallet Import Format key")
     wif_sub = p.add_subparsers(dest="wif_command", required=True)
     pe = wif_sub.add_parser("encode", parents=[shared], help="encode a 32-byte hex private key")
     pe.add_argument("private_key", type=parse_hex)
@@ -636,6 +678,11 @@ def main(argv=None):
     pd = wif_sub.add_parser("decode", parents=[shared], help="decode a WIF string")
     pd.add_argument("wif")
     pd.set_defaults(func=cmd_wif_decode)
+    pa = wif_sub.add_parser("address", parents=[shared], help="build a P2PKH or P2WPKH address from a WIF key")
+    pa.add_argument("wif")
+    pa.add_argument("--type", choices=["p2pkh", "p2wpkh"],
+                    help="print only this address type")
+    pa.set_defaults(func=cmd_wif_address)
 
     p = sub.add_parser("varint", parents=[shared], help="encode or decode a Bitcoin CompactSize varint")
     varint_sub = p.add_subparsers(dest="varint_command", required=True)

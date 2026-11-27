@@ -359,6 +359,15 @@ def test_private_to_public_is_compressed_generator_for_key_one():
     )
 
 
+def test_private_to_public_uncompressed_is_the_generator():
+    assert private_to_public(b"\x00" * 31 + b"\x01", compressed=False) == (
+        bytes.fromhex(
+            "0479be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+            "483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8"
+        )
+    )
+
+
 def test_neuter_leaves_a_public_key_unchanged():
     xpub = decode_extended_key(VECTORS_MASTER[0][2])
     assert neuter(xpub) is xpub

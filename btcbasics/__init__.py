@@ -1,5 +1,5 @@
 from .amount import COIN, MAX_MONEY, btc_to_sats, format_btc, sats_to_btc
-from .address import AddressInfo, SegwitAddress, address_to_scriptpubkey, decode_segwit_address, encode_segwit_address, identify_address, p2pkh_address, p2sh_address, p2tr_address, p2wpkh_address, p2wsh_address, scriptpubkey_to_address
+from .address import AddressInfo, SegwitAddress, WIFAddresses, address_to_scriptpubkey, addresses_from_wif, decode_segwit_address, encode_segwit_address, identify_address, p2pkh_address, p2sh_address, p2tr_address, p2wpkh_address, p2wsh_address, scriptpubkey_to_address
 from .bip32 import ExtendedKey, decode_extended_key, derive_child, derive_path, encode_extended_key, master_from_seed, neuter, parse_path, private_to_public
 from .block import BlockHeader, bits_to_target, parse_block_header, target_to_bits, target_to_difficulty
 from .bip39 import ENGLISH_WORDLIST_SHA256, english_wordlist, entropy_to_mnemonic, mnemonic_to_entropy, mnemonic_to_seed
@@ -15,6 +15,8 @@ from .wif import WIFKey, decode_wif, encode_wif
 
 __all__ = [
     "AddressInfo",
+    "WIFAddresses",
+    "addresses_from_wif",
     "ENGLISH_WORDLIST_SHA256",
     "ExtendedKey",
     "address_to_scriptpubkey",

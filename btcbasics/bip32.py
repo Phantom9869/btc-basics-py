@@ -253,14 +253,24 @@ def _decompress(pubkey: bytes) -> Tuple[int, int]:
     return (x, y)
 
 
-def private_to_public(secret: BytesLike) -> bytes:
-    """Return the compressed secp256k1 public key for a 32-byte secret."""
+def _uncompressed(point: Tuple[int, int]) -> bytes:
+    x, y = point
+    return b"\x04" + x.to_bytes(32, "big") + y.to_bytes(32, "big")
+
+
+def private_to_public(secret: BytesLike, *, compressed: bool = True) -> bytes:
+    """Return the secp256k1 public key for a 32-byte secret.
+
+    Compressed keys are the 33-byte SEC form used by BIP 32. Pass
+    ``compressed=False`` for the 65-byte uncompressed form used by
+    legacy WIF keys.
+    """
     key = _as_bytes(secret, "private_to_public")
     _validate_key_material(True, key)
     point = _point_mul(int.from_bytes(key, "big"), _G)
     if point is None:
         raise ValueError("private key is not in the range 1..n-1")
-    return _compress(point)
+    return _compress(point) if compressed else _uncompressed(point)
 
 
 def _public_bytes(key: ExtendedKey) -> bytes:

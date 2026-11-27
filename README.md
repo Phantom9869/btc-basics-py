@@ -27,6 +27,8 @@ python -m btcbasics decode 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa
 python -m btcbasics decode bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4
 python -m btcbasics decode bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0
 python -m btcbasics wif encode 0c28fca386c7a227600b2fe50b7cae11ec86d3bf1fbe471be89827e19d72aa1d --uncompressed
+python -m btcbasics wif address 5HueCGU8rMjxEXxiPuD5BDku4MkFqeZyd4dZ1jvhTVqvbTLvyTJ
+python -m btcbasics wif address KxFC1jmwwCoACiCAWZ3eXa96mBM6tb3TYzGmf6YwgdGWZgawvrtJ --type p2wpkh
 python -m btcbasics encode 62e907b15cbf27d5425399ebf6f0fb50ebb88f18 --version 0x00
 python -m btcbasics --json decode bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4
 python -m btcbasics validate bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0
@@ -93,6 +95,8 @@ payment addresses for the key's public point, using testnet prefixes when
 the key is a `tprv` or `tpub`. Pass `--type p2pkh` or `--type p2wpkh` to
 print only one of them. The official BIP 32 derivation vectors
 are included in the tests.
+
+`wif address` builds the P2PKH payment address for a WIF private key, using the uncompressed public key when the WIF has no compressed flag. Compressed keys also get a P2WPKH address; uncompressed keys do not, because BIP 141 requires compressed pubkeys. Testnet WIF (`c...`) uses testnet prefixes. Pass `--type p2pkh` or `--type p2wpkh` to print only one of them.
 
 `header` parses an 80-byte block header, prints its fields, and checks the
 proof of work: SHA256d of the header (in display byte order) must be less
