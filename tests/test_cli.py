@@ -571,6 +571,42 @@ def test_xkey_address_rejects_a_bad_key(capsys):
     assert "invalid:" in capsys.readouterr().err
 
 
+# Official BIP 32 vector 1 master private key as compressed WIF.
+XPRV_V1_WIF = "L52XzL2cMkHxqxBXRyEpnPQZGUs3uKiL3R11XbAdHigRzDozKZeW"
+TPRV_V1_WIF = "cVPXTF2TnozE1PenpP3x9huctiATZmp27T9Ue1d8nqLSExoPwfN5"
+
+
+def test_xkey_wif_from_xprv_and_tprv(capsys):
+    assert main(["xkey", "wif", XPRV_V1]) == 0
+    assert capsys.readouterr().out.strip() == XPRV_V1_WIF
+    assert main(["xkey", "wif", TPRV_V1]) == 0
+    assert capsys.readouterr().out.strip() == TPRV_V1_WIF
+
+
+def test_xkey_wif_rejects_an_xpub(capsys):
+    assert main(["xkey", "wif", XPUB_V1]) == 1
+    assert "no private key" in capsys.readouterr().err
+
+
+def test_xkey_wif_rejects_a_bad_key(capsys):
+    assert main(["xkey", "wif", XPRV_V1[:-1] + "L"]) == 1
+    assert "invalid:" in capsys.readouterr().err
+
+
+def test_json_xkey_wif(capsys):
+    assert main(["--json", "xkey", "wif", XPRV_V1]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["wif"] == XPRV_V1_WIF
+    assert data["compressed"] is True
+    assert data["testnet"] is False
+    assert data["network"] == "mainnet"
+    assert main(["--json", "xkey", "wif", TPRV_V1]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["wif"] == TPRV_V1_WIF
+    assert data["testnet"] is True
+    assert data["network"] == "testnet"
+
+
 GENESIS_HEADER = (
     "0100000000000000000000000000000000000000000000000000000000000000"
     "000000003ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa"

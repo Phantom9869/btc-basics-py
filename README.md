@@ -45,6 +45,7 @@ python -m btcbasics xkey derive xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbP
 python -m btcbasics xkey pub xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi
 python -m btcbasics xkey address xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi
 python -m btcbasics xkey address xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi --type p2wpkh
+python -m btcbasics xkey wif xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi
 python -m btcbasics header 0100000000000000000000000000000000000000000000000000000000000000000000003ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa4b1e5e4a29ab5f49ffff001d1dac2b7c
 python -m btcbasics tx 01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff4d04ffff001d0104455468652054696d65732030332f4a616e2f32303039204368616e63656c6c6f72206f6e206272696e6b206f66207365636f6e64206261696c6f757420666f722062616e6b73ffffffff0100f2052a01000000434104678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5fac00000000
 python -m btcbasics amount 50
@@ -93,7 +94,9 @@ key, including public-child derivation from an `xpub`. `xkey pub` prints
 the matching `xpub` or `tpub`. `xkey address` builds the P2PKH and P2WPKH
 payment addresses for the key's public point, using testnet prefixes when
 the key is a `tprv` or `tpub`. Pass `--type p2pkh` or `--type p2wpkh` to
-print only one of them. The official BIP 32 derivation vectors
+print only one of them. `xkey wif` exports the private key as compressed
+WIF (testnet `tprv` uses a testnet WIF). An `xpub` or `tpub` is rejected,
+because there is no private key to export. The official BIP 32 derivation vectors
 are included in the tests.
 
 `wif address` builds the P2PKH payment address for a WIF private key, using the uncompressed public key when the WIF has no compressed flag. Compressed keys also get a P2WPKH address; uncompressed keys do not, because BIP 141 requires compressed pubkeys. Testnet WIF (`c...`) uses testnet prefixes. Pass `--type p2pkh` or `--type p2wpkh` to print only one of them.

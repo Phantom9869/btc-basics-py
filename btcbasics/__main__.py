@@ -453,6 +453,30 @@ def cmd_xkey_pub(args):
     _emit(args, text=encoded, data=_xkey_data(key))
 
 
+def cmd_xkey_wif(args):
+    try:
+        key = decode_extended_key(args.key)
+    except (TypeError, ValueError) as e:
+        print(f"invalid: {e}", file=sys.stderr)
+        return 1
+    if not key.private:
+        print("invalid: an xpub or tpub has no private key to export as WIF", file=sys.stderr)
+        return 1
+    # BIP 32 keys are compressed, so the WIF carries the compressed flag.
+    wif = encode_wif(key.key, compressed=True, testnet=key.network == "testnet")
+    _emit(
+        args,
+        text=wif,
+        data={
+            "wif": wif,
+            "compressed": True,
+            "testnet": key.network == "testnet",
+            "network": key.network,
+        },
+    )
+    return 0
+
+
 def _xkey_pubkey(key):
     return key.key if not key.private else private_to_public(key.key)
 
@@ -711,7 +735,7 @@ def main(argv=None):
 
 
     p = sub.add_parser("xkey", parents=[shared],
-                       help="decode, derive, or build a BIP 32 extended key")
+                       help="decode, derive, build an address, or export WIF from a BIP 32 extended key")
     xkey_sub = p.add_subparsers(dest="xkey_command", required=True)
     pd = xkey_sub.add_parser("decode", parents=[shared], help="decode an xprv, xpub, tprv or tpub")
     pd.add_argument("key", help="BIP 32 extended key")
@@ -732,6 +756,9 @@ def main(argv=None):
     paddr.add_argument("--type", choices=("p2pkh", "p2wpkh"),
                        help="print only this address type (default: both)")
     paddr.set_defaults(func=cmd_xkey_address)
+    pwif = xkey_sub.add_parser("wif", parents=[shared], help="export a compressed WIF key from an xprv or tprv")
+    pwif.add_argument("key", help="xprv or tprv")
+    pwif.set_defaults(func=cmd_xkey_wif)
 
 
     p = sub.add_parser("header", parents=[shared],
