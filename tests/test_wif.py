@@ -97,3 +97,25 @@ def test_addresses_from_testnet_wif():
 def test_addresses_from_wif_rejects_a_payment_address():
     with pytest.raises(ValueError, match="not a WIF version byte"):
         addresses_from_wif(WIF_UNCOMPRESSED_P2PKH)
+
+
+def test_encode_wif_rejects_out_of_range_key():
+    from btcbasics.bip32 import SECP256K1_N
+
+    with pytest.raises(ValueError, match="1..n-1"):
+        encode_wif(b"\x00" * 32)
+    n_bytes = SECP256K1_N.to_bytes(32, "big")
+    with pytest.raises(ValueError, match="1..n-1"):
+        encode_wif(n_bytes)
+
+
+def test_decode_wif_rejects_out_of_range_key():
+    from btcbasics.base58 import b58encode_check
+    from btcbasics.bip32 import SECP256K1_N
+
+    zero = b58encode_check(b"\x80" + b"\x00" * 32 + b"\x01")
+    with pytest.raises(ValueError, match="1..n-1"):
+        decode_wif(zero)
+    n_wif = b58encode_check(b"\x80" + SECP256K1_N.to_bytes(32, "big"))
+    with pytest.raises(ValueError, match="1..n-1"):
+        decode_wif(n_wif)
