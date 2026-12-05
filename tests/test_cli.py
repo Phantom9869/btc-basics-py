@@ -445,6 +445,8 @@ def test_xkey_decode(capsys):
     assert "type: mainnet xprv" in out
     assert "depth: 0" in out
     assert "fingerprint: 00000000" in out
+    assert "identifier: " in out
+    assert "identifier: 00000000" not in out
     assert "child: 0" in out
 
 
@@ -467,6 +469,9 @@ def test_json_xkey_master(capsys):
     assert data["type"] == "mainnet xprv"
     assert data["depth"] == 0
     assert data["hardened"] is False
+    assert data["fingerprint"] == "00000000"
+    assert data["identifier"] != "00000000"
+    assert len(data["identifier"]) == 8
     assert "private_key" in data
 
 

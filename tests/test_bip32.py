@@ -176,6 +176,18 @@ def test_vector1_child_fields():
     assert len(prv.key) == 32
 
 
+def test_child_fingerprint_is_the_parent_identifier():
+    master = master_from_seed(bytes.fromhex("000102030405060708090a0b0c0d0e0f"))
+    child = derive_path(master, "m/0H")
+    assert len(master.identifier) == 4
+    assert master.fingerprint == b"\x00\x00\x00\x00"
+    assert master.identifier != master.fingerprint
+    assert child.fingerprint == master.identifier
+    # The public form shares the same identifier, so a child of either matches.
+    assert neuter(master).identifier == master.identifier
+    assert derive_path(neuter(master), "m/1").fingerprint == master.identifier
+
+
 def test_testnet_version_roundtrip():
     main = decode_extended_key(VECTORS_MASTER[0][1])
     testnet = main._replace(network="testnet")

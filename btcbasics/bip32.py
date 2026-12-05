@@ -65,6 +65,15 @@ class ExtendedKey(NamedTuple):
         """The child number with the hardened bit cleared."""
         return self.child & ~HARDENED
 
+    @property
+    def identifier(self) -> bytes:
+        """First 4 bytes of HASH160(compressed pubkey).
+
+        BIP 32 stamps this value into each child as the parent fingerprint.
+        The ``fingerprint`` field on this key is the parent's identifier.
+        """
+        return hash160(_public_bytes(self))[:4]
+
 
 def _is_on_curve(pubkey: bytes) -> bool:
     if len(pubkey) != 33 or pubkey[0] not in (0x02, 0x03):

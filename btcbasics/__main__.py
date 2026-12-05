@@ -386,6 +386,7 @@ def _xkey_data(key):
         "type": f"{key.network} {key.prefix}",
         "depth": key.depth,
         "fingerprint": key.fingerprint.hex(),
+        "identifier": key.identifier.hex(),
         "child": key.child,
         "hardened": key.hardened,
         "chain_code": key.chain_code.hex(),
@@ -404,6 +405,7 @@ def _xkey_text(key):
         f"type: {key.network} {key.prefix}",
         f"depth: {key.depth}",
         f"fingerprint: {key.fingerprint.hex()}",
+        f"identifier: {key.identifier.hex()}",
         f"child: {child}",
         f"chain code: {key.chain_code.hex()}",
     ]

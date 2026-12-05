@@ -87,7 +87,8 @@ wordlist (bundled, and verified by its published SHA-256) and its checksum
 before PBKDF2-HMAC-SHA512 is applied.
 
 `xkey decode` parses a BIP 32 `xprv`/`xpub`/`tprv`/`tpub` string into its
-depth, parent fingerprint, child number, chain code and key. `xkey master`
+depth, parent fingerprint, identifier (the fingerprint this key stamps on
+its children), child number, chain code and key. `xkey master`
 derives the master private key from a seed with HMAC-SHA512, the same way
 BIP 32 specifies. `xkey derive` walks a path such as `m/0'/1` or `m/0H/1` from an extended
 key, including public-child derivation from an `xpub`. `xkey pub` prints
