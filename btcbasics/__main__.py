@@ -57,8 +57,16 @@ def _emit(args, text=None, data=None):
 
 
 def cmd_hash(args):
+    if args.text:
+        data = args.data.encode("utf-8")
+    else:
+        try:
+            data = parse_hex(args.data)
+        except argparse.ArgumentTypeError as exc:
+            print(f"invalid: {exc}", file=sys.stderr)
+            return 1
     funcs = {"sha256": sha256, "sha256d": sha256d, "hash160": hash160}
-    digest = funcs[args.algo](args.data).hex()
+    digest = funcs[args.algo](data).hex()
     _emit(args, text=digest, data={"algo": args.algo, "digest": digest})
 
 
@@ -659,9 +667,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="btcbasics", parents=[shared])
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser("hash", parents=[shared], help="hash hex input")
+    p = sub.add_parser("hash", parents=[shared], help="hash hex input, or UTF-8 text with --text")
     p.add_argument("algo", choices=["sha256", "sha256d", "hash160"])
-    p.add_argument("data", type=parse_hex)
+    p.add_argument("data", help="hex bytes, or UTF-8 text with --text")
+    p.add_argument("--text", action="store_true",
+                   help="treat DATA as UTF-8 text instead of hex")
     p.set_defaults(func=cmd_hash)
 
     p = sub.add_parser("encode", parents=[shared], help="base58check encode a hex payload")

@@ -20,6 +20,7 @@ without installing.
 
 ```
 python -m btcbasics hash sha256d 0x68656c6c6f
+python -m btcbasics hash sha256 --text hello
 python -m btcbasics address p2pkh 62e907b15cbf27d5425399ebf6f0fb50ebb88f18
 python -m btcbasics address p2wpkh 751e76e8199196d454941c45d1b3a323f1433bd6
 python -m btcbasics address p2tr 79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798
@@ -54,7 +55,7 @@ python -m btcbasics merkle 4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127
 python -m btcbasics merkle b1fea52486ce0c62bb442b530a3f0132b826c74e473d1f2c220bfa78111c5082 f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16
 ```
 
-Hex arguments accept a `0x` prefix and surrounding whitespace. `decode`
+`hash` takes hex input by default; pass `--text` to hash a UTF-8 string instead, without converting it to hex first. Hex arguments accept a `0x` prefix and surrounding whitespace. `decode`
 skips leading and trailing whitespace on the address or WIF string,
 recognizes P2PKH, P2SH, WIF, native SegWit v0 and Taproot (P2TR) addresses, and checks
 the checksum.

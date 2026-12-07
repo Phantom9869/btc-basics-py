@@ -1,3 +1,4 @@
+import json
 import pytest
 
 from btcbasics.__main__ import main
@@ -44,9 +45,30 @@ def test_encode_payload_accepts_0x_prefix(capsys):
     assert capsys.readouterr().out.strip() == "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
 
 
-def test_invalid_hex_still_rejected():
-    with pytest.raises(SystemExit):
-        main(["hash", "sha256", "0xzz"])
+def test_invalid_hex_still_rejected(capsys):
+    assert main(["hash", "sha256", "0xzz"]) == 1
+    assert "not valid hex" in capsys.readouterr().err
+
+
+def test_hash_text_utf8(capsys):
+    assert main(["hash", "sha256", "--text", "abc"]) == 0
+    assert capsys.readouterr().out.strip().startswith("ba7816bf")
+
+
+def test_hash_text_is_not_treated_as_hex(capsys):
+    # Without --text this would be the bytes 0x616263. With --text it is
+    # the six-character string "616263".
+    assert main(["hash", "sha256", "--text", "616263"]) == 0
+    digest = capsys.readouterr().out.strip()
+    assert not digest.startswith("ba7816bf")
+    assert len(digest) == 64
+
+
+def test_hash_text_empty_and_json(capsys):
+    assert main(["--json", "hash", "sha256", "--text", ""]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["digest"] == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    assert data["algo"] == "sha256"
 
 
 WIF_UNCOMPRESSED = "5HueCGU8rMjxEXxiPuD5BDku4MkFqeZyd4dZ1jvhTVqvbTLvyTJ"
@@ -123,8 +145,6 @@ def test_decode_segwit_invalid(capsys):
     assert main(["decode", "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t5"]) == 1
     assert "checksum" in capsys.readouterr().err
 
-
-import json
 
 
 def test_json_hash(capsys):
