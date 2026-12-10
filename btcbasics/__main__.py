@@ -3,7 +3,7 @@ import json
 import sys
 
 from .bip32 import decode_extended_key, derive_path, encode_extended_key, master_from_seed, neuter, private_to_public
-from .block import parse_block_header
+from .block import bits_to_target, parse_block_header, target_to_difficulty
 from .bip39 import mnemonic_to_entropy, mnemonic_to_seed
 from .amount import btc_to_sats, format_btc, sats_to_btc
 from .address import address_to_scriptpubkey, addresses_from_wif, decode_segwit_address, identify_address, p2pkh_address, p2sh_address, p2tr_address, p2wpkh_address, p2wsh_address, scriptpubkey_to_address, segwit_script_type
@@ -531,9 +531,7 @@ def cmd_header(args):
         return 1
     digest = header.block_hash()
     target = f"{header.target():064x}"
-    difficulty = format(header.difficulty(), "f")
-    if "." in difficulty:
-        difficulty = difficulty.rstrip("0").rstrip(".")
+    difficulty = _format_difficulty(header.difficulty())
     meets = header.meets_target()
     _emit(
         args,
@@ -644,6 +642,39 @@ def cmd_amount(args):
     _emit(args, text=text, data={"btc": btc, "satoshis": sats})
 
 
+
+
+def _format_difficulty(value):
+    text = format(value, "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return text
+
+
+def cmd_bits(args):
+    try:
+        raw = args.bits.strip()
+        if raw[:2].lower() == "0x":
+            raw = raw[2:]
+        if len(raw) != 8 or any(c not in "0123456789abcdefABCDEF" for c in raw):
+            raise ValueError("nBits must be exactly 4 bytes of hex, e.g. 1d00ffff")
+        bits = int(raw, 16)
+        target = bits_to_target(bits)
+        difficulty = target_to_difficulty(target)
+    except (TypeError, ValueError, ArithmeticError) as e:
+        print(f"invalid: {e}", file=sys.stderr)
+        return 1
+    target_hex = f"{target:064x}"
+    diff_text = _format_difficulty(difficulty)
+    _emit(
+        args,
+        text=(
+            f"bits: 0x{bits:08x}\n"
+            f"target: {target_hex}\n"
+            f"difficulty: {diff_text}"
+        ),
+        data={"bits": f"0x{bits:08x}", "target": target_hex, "difficulty": diff_text},
+    )
 
 def cmd_merkle(args):
     try:
@@ -792,6 +823,11 @@ def main(argv=None):
                    help="treat the argument as satoshis and print BTC")
     p.set_defaults(func=cmd_amount)
 
+
+    p = sub.add_parser("bits", parents=[shared],
+                       help="decode a compact nBits value into its target and difficulty")
+    p.add_argument("bits", help="4-byte compact target as hex, e.g. 1d00ffff")
+    p.set_defaults(func=cmd_bits)
 
     p = sub.add_parser("merkle", parents=[shared],
                        help="compute a merkle root from one or more transaction ids")

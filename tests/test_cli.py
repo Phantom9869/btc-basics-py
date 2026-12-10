@@ -808,3 +808,31 @@ def test_json_wif_address(capsys):
 def test_wif_address_rejects_a_bad_key(capsys):
     assert main(["wif", "address", WIF_UNCOMPRESSED[:-1] + "A"]) == 1
     assert "invalid" in capsys.readouterr().err
+
+
+def test_bits_genesis_difficulty_one(capsys):
+    assert main(["bits", "1d00ffff"]) == 0
+    out = capsys.readouterr().out
+    assert "bits: 0x1d00ffff" in out
+    assert "target: 00000000ffff0000000000000000000000000000000000000000000000000000" in out
+    assert "difficulty: 1" in out
+
+
+def test_bits_accepts_0x_prefix_and_json(capsys):
+    assert main(["--json", "bits", " 0x17034A6D "]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["bits"] == "0x17034a6d"
+    assert data["target"] == "000000000000000000034a6d0000000000000000000000000000000000000000"
+    assert float(data["difficulty"]) > 1
+
+
+@pytest.mark.parametrize("bad, message", [
+    ("1d00ff", "exactly 4 bytes"),
+    ("1d00fffff", "exactly 4 bytes"),
+    ("1d00fffg", "exactly 4 bytes"),
+    ("1d80ffff", "negative"),
+    ("00000000", "positive"),
+])
+def test_bits_rejects_invalid_values(capsys, bad, message):
+    assert main(["bits", bad]) == 1
+    assert message in capsys.readouterr().err
