@@ -40,6 +40,7 @@ python -m btcbasics varint decode 0xfdfd00
 python -m btcbasics message-hash "Hello World"
 python -m btcbasics txid 3ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa4b1e5e4a
 python -m btcbasics seed "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about" --passphrase TREZOR
+python -m btcbasics mnemonic 00000000000000000000000000000000
 python -m btcbasics xkey master 000102030405060708090a0b0c0d0e0f
 python -m btcbasics xkey decode xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi
 python -m btcbasics xkey derive xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi m/0H/1
@@ -87,6 +88,9 @@ transaction's txid.
 optional passphrase. The mnemonic is checked against the official English
 wordlist (bundled, and verified by its published SHA-256) and its checksum
 before PBKDF2-HMAC-SHA512 is applied.
+
+`mnemonic` does the reverse: it turns 16 to 32 bytes of hex entropy into the
+matching BIP 39 English mnemonic, adding the checksum bits.
 
 `xkey decode` parses a BIP 32 `xprv`/`xpub`/`tprv`/`tpub` string into its
 depth, parent fingerprint, identifier (the fingerprint this key stamps on

@@ -4,7 +4,7 @@ import sys
 
 from .bip32 import decode_extended_key, derive_path, encode_extended_key, master_from_seed, neuter, private_to_public
 from .block import bits_to_target, parse_block_header, target_to_difficulty
-from .bip39 import mnemonic_to_entropy, mnemonic_to_seed
+from .bip39 import entropy_to_mnemonic, mnemonic_to_entropy, mnemonic_to_seed
 from .amount import btc_to_sats, format_btc, sats_to_btc
 from .address import address_to_scriptpubkey, addresses_from_wif, decode_segwit_address, identify_address, p2pkh_address, p2sh_address, p2tr_address, p2wpkh_address, p2wsh_address, scriptpubkey_to_address, segwit_script_type
 from .base58 import b58decode_check, b58encode_check
@@ -387,6 +387,21 @@ def cmd_seed(args):
         data={"seed": digest, "entropy": entropy.hex(), "words": len(args.mnemonic.strip().split())},
     )
 
+
+
+def cmd_mnemonic(args):
+    try:
+        entropy = parse_hex(args.entropy)
+        mnemonic = entropy_to_mnemonic(entropy)
+    except (argparse.ArgumentTypeError, TypeError, ValueError) as e:
+        print(f"invalid: {e}", file=sys.stderr)
+        return 1
+    words = len(mnemonic.split())
+    _emit(
+        args,
+        text=mnemonic,
+        data={"mnemonic": mnemonic, "entropy": entropy.hex(), "words": words},
+    )
 
 
 def _xkey_data(key):
@@ -775,6 +790,11 @@ def main(argv=None):
     p.add_argument("mnemonic", help="12 to 24 BIP 39 English words")
     p.add_argument("--passphrase", default="", help="optional BIP 39 passphrase")
     p.set_defaults(func=cmd_seed)
+
+    p = sub.add_parser("mnemonic", parents=[shared],
+                       help="turn hex entropy into a BIP 39 English mnemonic")
+    p.add_argument("entropy", help="16, 20, 24, 28 or 32 bytes of entropy as hex")
+    p.set_defaults(func=cmd_mnemonic)
 
 
     p = sub.add_parser("xkey", parents=[shared],

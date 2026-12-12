@@ -836,3 +836,31 @@ def test_bits_accepts_0x_prefix_and_json(capsys):
 def test_bits_rejects_invalid_values(capsys, bad, message):
     assert main(["bits", bad]) == 1
     assert message in capsys.readouterr().err
+
+
+def test_mnemonic_from_zero_entropy(capsys):
+    assert main(["mnemonic", "00" * 16]) == 0
+    assert capsys.readouterr().out.strip() == BIP39_MNEMONIC
+
+
+def test_mnemonic_round_trips_through_seed(capsys):
+    entropy = "7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f"
+    assert main(["mnemonic", "0x" + entropy]) == 0
+    mnemonic = capsys.readouterr().out.strip()
+    assert len(mnemonic.split()) == 15
+    assert main(["--json", "seed", mnemonic]) == 0
+    assert json.loads(capsys.readouterr().out)["entropy"] == entropy
+
+
+def test_json_mnemonic(capsys):
+    assert main(["--json", "mnemonic", "ff" * 32]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["entropy"] == "ff" * 32
+    assert data["words"] == 24
+    assert data["mnemonic"].split()[-1] == "vote"
+
+
+@pytest.mark.parametrize("bad", ["00" * 15, "00" * 33, "", "zz" * 16])
+def test_mnemonic_rejects_bad_entropy(capsys, bad):
+    assert main(["mnemonic", bad]) == 1
+    assert capsys.readouterr().err.startswith("invalid:")
