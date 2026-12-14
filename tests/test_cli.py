@@ -864,3 +864,39 @@ def test_json_mnemonic(capsys):
 def test_mnemonic_rejects_bad_entropy(capsys, bad):
     assert main(["mnemonic", bad]) == 1
     assert capsys.readouterr().err.startswith("invalid:")
+
+
+def test_bits_encode_genesis_target(capsys):
+    assert main(["bits", "--encode", "00000000ffff0000000000000000000000000000000000000000000000000000"]) == 0
+    out = capsys.readouterr().out
+    assert "bits: 0x1d00ffff" in out
+    assert "difficulty: 1" in out
+
+
+def test_bits_encode_rounds_to_compact_form_and_json(capsys):
+    # Compact form keeps the top three bytes, so the low byte is dropped.
+    assert main(["--json", "bits", "--encode", " 0x1234567 "]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["bits"] == "0x04012345"
+    assert data["target"] == "0000000000000000000000000000000000000000000000000000000001234500"
+
+
+def test_bits_encode_handles_sign_bit_shift(capsys):
+    assert main(["bits", "--encode", "800000"]) == 0
+    assert "bits: 0x04008000" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("bad, message", [
+    ("0", "positive"),
+    ("zz", "1 to 64 hex digits"),
+    ("", "1 to 64 hex digits"),
+    ("f" * 65, "1 to 64 hex digits"),
+])
+def test_bits_encode_rejects_invalid_targets(capsys, bad, message):
+    assert main(["bits", "--encode", bad]) == 1
+    assert message in capsys.readouterr().err
+
+
+def test_bits_decode_still_requires_four_bytes(capsys):
+    assert main(["bits", "1234567"]) == 1
+    assert "exactly 4 bytes" in capsys.readouterr().err
