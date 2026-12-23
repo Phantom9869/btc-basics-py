@@ -8,6 +8,10 @@ from .varint import decode_compact_size, encode_compact_size
 
 COINBASE_PREV = "00" * 32
 COINBASE_INDEX = 0xFFFFFFFF
+# BIP 65 / consensus: nLockTime below this is a block height, at or above it
+# is a Unix timestamp.
+LOCKTIME_THRESHOLD = 500_000_000
+SEQUENCE_FINAL = 0xFFFFFFFF
 
 
 def _read_u32(data: bytes) -> Tuple[int, bytes]:
@@ -48,6 +52,38 @@ class Transaction(NamedTuple):
     outputs: Tuple[TxOut, ...]
     locktime: int
     segwit: bool
+
+    @property
+    def locktime_enforced(self) -> bool:
+        """False when every input is final (sequence 0xFFFFFFFF).
+
+        A locktime only restricts when a transaction can be mined if at
+        least one input has a sequence below 0xFFFFFFFF.
+        """
+        return any(vin.sequence != SEQUENCE_FINAL for vin in self.inputs)
+
+    def describe_locktime(self) -> str:
+        """Describe nLockTime in words: a block height or a UTC time.
+
+        Values below 500,000,000 are block heights; larger values are Unix
+        timestamps. The locktime is only enforced if some input is not final.
+        """
+        value = self.locktime
+        if value == 0:
+            text = "0 (none)"
+        elif value < LOCKTIME_THRESHOLD:
+            text = f"{value} (block height {value})"
+        else:
+            from datetime import datetime, timezone
+
+            try:
+                stamp = datetime.fromtimestamp(value, timezone.utc)
+                text = f"{value} (Unix time {stamp:%Y-%m-%d %H:%M:%S} UTC)"
+            except (OverflowError, OSError, ValueError):
+                text = f"{value} (Unix time out of range)"
+        if value != 0 and not self.locktime_enforced:
+            text += ", not enforced because every input is final"
+        return text
 
     @property
     def is_coinbase(self) -> bool:

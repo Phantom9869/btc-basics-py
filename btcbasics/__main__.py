@@ -610,7 +610,7 @@ def cmd_tx(args):
         lines.append(f"  {i}: {vout.value}")
     lines.extend(
         [
-            f"locktime: {tx.locktime}",
+            f"locktime: {tx.describe_locktime()}",
             f"txid: {tx.txid()}",
             f"wtxid: {tx.wtxid()}",
             f"size: {tx.size()}",
@@ -626,6 +626,7 @@ def cmd_tx(args):
             "segwit": tx.segwit,
             "coinbase": tx.is_coinbase,
             "locktime": tx.locktime,
+            "locktime_enforced": tx.locktime_enforced,
             "txid": tx.txid(),
             "wtxid": tx.wtxid(),
             "size": tx.size(),

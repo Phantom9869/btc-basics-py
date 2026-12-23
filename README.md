@@ -126,7 +126,10 @@ to, and a zero target is rejected.
 
 `tx` parses a raw transaction, including SegWit marker, flag and witness
 data. It prints the version, input and output counts, locktime, txid,
-wtxid, size, weight and vsize. The tests use the genesis coinbase and the
+wtxid, size, weight and vsize. The locktime is shown with its meaning:
+a value below 500,000,000 is a block height, and a larger value is a Unix
+time in UTC. A non-zero locktime is also marked as not enforced when every
+input has sequence 0xFFFFFFFF, since the locktime is then ignored. The tests use the genesis coinbase and the
 first confirmed SegWit transaction (block 481,824).
 
 `amount` converts between BTC and satoshis. There are 100,000,000
