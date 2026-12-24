@@ -126,7 +126,12 @@ to, and a zero target is rejected.
 
 `tx` parses a raw transaction, including SegWit marker, flag and witness
 data. It prints the version, input and output counts, locktime, txid,
-wtxid, size, weight and vsize. The locktime is shown with its meaning:
+wtxid, size, weight and vsize. Each output is listed with its value in
+satoshis and its type: P2PK, P2PKH, P2SH, P2WPKH, P2WSH, P2TR, a later
+witness version, bare multisig, OP_RETURN (nulldata) or nonstandard. For
+address-based types the mainnet address is shown too, and an OP_RETURN
+output shows its pushed data as hex. `--json` adds `type` and `address`
+(and `data` for OP_RETURN) to each output. The locktime is shown with its meaning:
 a value below 500,000,000 is a block height, and a larger value is a Unix
 time in UTC. A non-zero locktime is also marked as not enforced when every
 input has sequence 0xFFFFFFFF, since the locktime is then ignored. The tests use the genesis coinbase and the

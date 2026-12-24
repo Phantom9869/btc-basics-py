@@ -9,7 +9,7 @@ from .hashes import hash160, sha256, sha256d
 from .merkle import merkle_root
 from .message import MESSAGE_MAGIC, signed_message_hash
 from .txid import hash_from_txid, txid_from_hash
-from .tx import Transaction, TxIn, TxOut, parse_transaction
+from .tx import ScriptInfo, Transaction, TxIn, TxOut, classify_script_pubkey, parse_transaction
 from .varint import decode_compact_size, encode_compact_size
 from .wif import WIFKey, decode_wif, encode_wif
 
@@ -31,6 +31,7 @@ __all__ = [
     "bech32m_decode",
     "bech32m_encode",
     "SegwitAddress",
+    "ScriptInfo",
     "Transaction",
     "TxIn",
     "TxOut",
@@ -46,6 +47,7 @@ __all__ = [
     "p2tr_address",
     "p2wpkh_address",
     "p2wsh_address",
+    "classify_script_pubkey",
     "parse_block_header",
     "parse_transaction",
     "scriptpubkey_to_address",

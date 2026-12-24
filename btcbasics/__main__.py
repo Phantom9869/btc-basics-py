@@ -12,7 +12,7 @@ from .hashes import hash160, sha256, sha256d
 from .merkle import merkle_root
 from .message import signed_message_hash
 from .txid import txid_from_hash
-from .tx import parse_transaction
+from .tx import classify_script_pubkey, parse_transaction
 from .varint import decode_compact_size, encode_compact_size
 from .wif import MAINNET_WIF, TESTNET_WIF, decode_wif, encode_wif
 
@@ -584,10 +584,18 @@ def cmd_tx(args):
     except (TypeError, ValueError) as e:
         print(f"invalid: {e}", file=sys.stderr)
         return 1
-    outputs = [
-        {"value": vout.value, "scriptpubkey": vout.script_pubkey.hex()}
-        for vout in tx.outputs
-    ]
+    infos = [classify_script_pubkey(vout.script_pubkey) for vout in tx.outputs]
+    outputs = []
+    for vout, info in zip(tx.outputs, infos):
+        item = {
+            "value": vout.value,
+            "scriptpubkey": vout.script_pubkey.hex(),
+            "type": info.type,
+            "address": info.address,
+        }
+        if info.type == "nulldata":
+            item["data"] = None if info.data is None else info.data.hex()
+        outputs.append(item)
     inputs = []
     for vin in tx.inputs:
         item = {
@@ -606,8 +614,13 @@ def cmd_tx(args):
         f"inputs: {len(tx.inputs)}",
         f"outputs: {len(tx.outputs)}",
     ]
-    for i, vout in enumerate(tx.outputs):
-        lines.append(f"  {i}: {vout.value}")
+    for i, (vout, info) in enumerate(zip(tx.outputs, infos)):
+        desc = info.type
+        if info.address is not None:
+            desc += f" {info.address}"
+        elif info.type == "nulldata" and info.data:
+            desc += f" {info.data.hex()}"
+        lines.append(f"  {i}: {vout.value} ({desc})")
     lines.extend(
         [
             f"locktime: {tx.describe_locktime()}",

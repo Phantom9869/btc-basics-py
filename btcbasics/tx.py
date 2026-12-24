@@ -160,6 +160,103 @@ class Transaction(NamedTuple):
         return (self.weight() + 3) // 4
 
 
+class ScriptInfo(NamedTuple):
+    type: str
+    address: Optional[str]
+    data: Optional[bytes] = None
+
+
+def _pubkey_ok(key: bytes) -> bool:
+    if len(key) == 33:
+        return key[0] in (0x02, 0x03)
+    if len(key) == 65:
+        return key[0] in (0x04, 0x06, 0x07)
+    return False
+
+
+def _bare_multisig(script: bytes) -> bool:
+    """True for OP_m <pubkey>... OP_n OP_CHECKMULTISIG with 1 <= m <= n <= 3."""
+    if len(script) < 4 or script[-1] != 0xAE:
+        return False
+    m, n = script[0], script[-2]
+    if not (0x51 <= m <= 0x53 and 0x51 <= n <= 0x53 and m <= n):
+        return False
+    pos, count = 1, 0
+    while pos < len(script) - 2:
+        size = script[pos]
+        if size not in (33, 65) or not _pubkey_ok(script[pos + 1 : pos + 1 + size]):
+            return False
+        pos += 1 + size
+        count += 1
+    return pos == len(script) - 2 and count == n - 0x50
+
+
+def _op_return_data(script: bytes) -> Optional[bytes]:
+    """Return the pushed bytes of an OP_RETURN output when it is one data push."""
+    rest = script[1:]
+    if not rest:
+        return b""
+    op = rest[0]
+    if op == 0:
+        return b""
+    if 1 <= op <= 75 and len(rest) == 1 + op:
+        return rest[1:]
+    if op == 0x4C and len(rest) >= 2 and len(rest) == 2 + rest[1]:
+        return rest[2:]
+    if op == 0x4D and len(rest) >= 3:
+        size = int.from_bytes(rest[1:3], "little")
+        if len(rest) == 3 + size:
+            return rest[3:]
+    return None
+
+
+def classify_script_pubkey(script: BytesLike, *, testnet: bool = False) -> ScriptInfo:
+    """Identify the standard output type of a scriptPubKey.
+
+    Recognizes P2PK, P2PKH, P2SH, bare multisig, OP_RETURN (nulldata) and
+    SegWit witness programs (P2WPKH, P2WSH, P2TR and later versions).
+    ``address`` is the mainnet address that pays to the script, or the
+    testnet one with ``testnet=True``. It is None for P2PK, multisig,
+    OP_RETURN and nonstandard scripts, which have no address form. For an
+    OP_RETURN output, ``data`` holds the pushed bytes when the script is a
+    single data push.
+    """
+    from .address import encode_segwit_address, p2pkh_address, p2sh_address
+
+    s = _as_bytes(script, "classify_script_pubkey")
+    n = len(s)
+    if (n == 35 and s[0] == 33 and s[-1] == 0xAC and _pubkey_ok(s[1:34])) or (
+        n == 67 and s[0] == 65 and s[-1] == 0xAC and _pubkey_ok(s[1:66])
+    ):
+        return ScriptInfo("p2pk", None)
+    if n == 25 and s[:3] == b"\x76\xa9\x14" and s[-2:] == b"\x88\xac":
+        return ScriptInfo("p2pkh", p2pkh_address(s[3:23], testnet=testnet))
+    if n == 23 and s[:2] == b"\xa9\x14" and s[-1] == 0x87:
+        return ScriptInfo("p2sh", p2sh_address(s[2:22], testnet=testnet))
+    if n >= 1 and s[0] == 0x6A:
+        return ScriptInfo("nulldata", None, _op_return_data(s))
+    if _bare_multisig(s):
+        return ScriptInfo("multisig", None)
+    if 4 <= n <= 42:
+        opcode, length = s[0], s[1]
+        version = -1
+        if length == n - 2 and 2 <= length <= 40:
+            if opcode == 0x00:
+                version = 0
+            elif 0x51 <= opcode <= 0x60:
+                version = opcode - 0x50
+        if version == 0 and length in (20, 32):
+            kind = "p2wpkh" if length == 20 else "p2wsh"
+            return ScriptInfo(kind, encode_segwit_address(s[2:], version=0, testnet=testnet))
+        if version == 1 and length == 32:
+            return ScriptInfo("p2tr", encode_segwit_address(s[2:], version=1, testnet=testnet))
+        if version >= 1:
+            return ScriptInfo(
+                f"witness_v{version}",
+                encode_segwit_address(s[2:], version=version, testnet=testnet),
+            )
+    return ScriptInfo("nonstandard", None)
+
 def parse_transaction(data: BytesLike) -> Transaction:
     """Parse a raw Bitcoin transaction, with or without a witness."""
     rest = _as_bytes(data, "parse_transaction")
