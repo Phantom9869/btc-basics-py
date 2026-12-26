@@ -134,7 +134,11 @@ output shows its pushed data as hex. `--json` adds `type` and `address`
 (and `data` for OP_RETURN) to each output. The locktime is shown with its meaning:
 a value below 500,000,000 is a block height, and a larger value is a Unix
 time in UTC. A non-zero locktime is also marked as not enforced when every
-input has sequence 0xFFFFFFFF, since the locktime is then ignored. The tests use the genesis coinbase and the
+input has sequence 0xFFFFFFFF, since the locktime is then ignored.
+It also reports whether the transaction signals opt-in replace-by-fee
+(BIP 125): `rbf: yes` when any input has a sequence of 0xFFFFFFFD or
+lower, otherwise `rbf: no`. `--json` includes the same flag as `rbf`.
+The tests use the genesis coinbase and the
 first confirmed SegWit transaction (block 481,824).
 
 `amount` converts between BTC and satoshis. There are 100,000,000

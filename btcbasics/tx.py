@@ -12,6 +12,9 @@ COINBASE_INDEX = 0xFFFFFFFF
 # is a Unix timestamp.
 LOCKTIME_THRESHOLD = 500_000_000
 SEQUENCE_FINAL = 0xFFFFFFFF
+# BIP 125: an input with a sequence at or below this value opts the
+# transaction in to replacement by fee.
+SEQUENCE_RBF_MAX = 0xFFFFFFFD
 
 
 def _read_u32(data: bytes) -> Tuple[int, bytes]:
@@ -61,6 +64,16 @@ class Transaction(NamedTuple):
         least one input has a sequence below 0xFFFFFFFF.
         """
         return any(vin.sequence != SEQUENCE_FINAL for vin in self.inputs)
+
+    @property
+    def signals_rbf(self) -> bool:
+        """True when the transaction opts in to replace-by-fee (BIP 125).
+
+        BIP 125 treats a transaction as replaceable when at least one input
+        has a sequence number of 0xFFFFFFFD or lower. Sequences of
+        0xFFFFFFFE and 0xFFFFFFFF do not signal replacement.
+        """
+        return any(vin.sequence <= SEQUENCE_RBF_MAX for vin in self.inputs)
 
     def describe_locktime(self) -> str:
         """Describe nLockTime in words: a block height or a UTC time.

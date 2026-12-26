@@ -624,6 +624,7 @@ def cmd_tx(args):
     lines.extend(
         [
             f"locktime: {tx.describe_locktime()}",
+            f"rbf: {'yes' if tx.signals_rbf else 'no'}",
             f"txid: {tx.txid()}",
             f"wtxid: {tx.wtxid()}",
             f"size: {tx.size()}",
@@ -640,6 +641,7 @@ def cmd_tx(args):
             "coinbase": tx.is_coinbase,
             "locktime": tx.locktime,
             "locktime_enforced": tx.locktime_enforced,
+            "rbf": tx.signals_rbf,
             "txid": tx.txid(),
             "wtxid": tx.wtxid(),
             "size": tx.size(),
