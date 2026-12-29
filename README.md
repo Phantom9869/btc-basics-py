@@ -111,7 +111,9 @@ are included in the tests.
 
 `header` parses an 80-byte block header, prints its fields, and checks the
 proof of work: SHA256d of the header (in display byte order) must be less
-than or equal to the target decoded from compact nBits. The genesis header
+than or equal to the target decoded from compact nBits. The timestamp is
+shown both as the raw Unix time and as a UTC date and time, and `--json`
+adds it as `timestamp_utc`. The genesis header
 and block 170 are used as test vectors. Difficulty is the genesis target
 divided by the header's target, so genesis has difficulty 1.
 

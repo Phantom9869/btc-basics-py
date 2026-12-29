@@ -1,7 +1,7 @@
 """Bitcoin block headers, compact nBits targets and difficulty."""
 
 from decimal import Decimal
-from typing import NamedTuple
+from typing import NamedTuple, Optional
 
 from .hashes import BytesLike, _as_bytes, sha256d
 from .txid import txid_from_hash
@@ -130,6 +130,27 @@ class BlockHeader(NamedTuple):
 
     def meets_target(self) -> bool:
         return int.from_bytes(self.hash(), "little") <= self.target()
+
+    def timestamp_utc(self) -> Optional[str]:
+        """The header timestamp as "YYYY-MM-DD HH:MM:SS UTC".
+
+        Returns None when the value cannot be shown as a calendar date on
+        this platform.
+        """
+        from datetime import datetime, timezone
+
+        try:
+            stamp = datetime.fromtimestamp(self.timestamp, timezone.utc)
+        except (OverflowError, OSError, ValueError):
+            return None
+        return f"{stamp:%Y-%m-%d %H:%M:%S} UTC"
+
+    def describe_timestamp(self) -> str:
+        """The header timestamp, followed by its UTC date and time."""
+        utc = self.timestamp_utc()
+        if utc is None:
+            return f"{self.timestamp} (UTC time out of range)"
+        return f"{self.timestamp} ({utc})"
 
 
 def parse_block_header(data: BytesLike) -> BlockHeader:

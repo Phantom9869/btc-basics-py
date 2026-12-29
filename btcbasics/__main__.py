@@ -554,7 +554,7 @@ def cmd_header(args):
             f"version: {header.version}\n"
             f"previous: {header.prev_block_hash()}\n"
             f"merkle root: {header.merkle_root_hash()}\n"
-            f"timestamp: {header.timestamp}\n"
+            f"timestamp: {header.describe_timestamp()}\n"
             f"bits: 0x{header.bits:08x}\n"
             f"nonce: {header.nonce}\n"
             f"hash: {digest}\n"
@@ -567,6 +567,7 @@ def cmd_header(args):
             "previous": header.prev_block_hash(),
             "merkle_root": header.merkle_root_hash(),
             "timestamp": header.timestamp,
+            "timestamp_utc": header.timestamp_utc(),
             "bits": header.bits,
             "nonce": header.nonce,
             "hash": digest,
