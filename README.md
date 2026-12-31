@@ -140,6 +140,13 @@ input has sequence 0xFFFFFFFF, since the locktime is then ignored.
 It also reports whether the transaction signals opt-in replace-by-fee
 (BIP 125): `rbf: yes` when any input has a sequence of 0xFFFFFFFD or
 lower, otherwise `rbf: no`. `--json` includes the same flag as `rbf`.
+It also prints the total value of all outputs in satoshis (`total out`),
+and `--json` includes it as `total_out`. For a coinbase transaction it
+reads the block height that BIP 34 puts at the start of the coinbase
+scriptSig and prints it as `coinbase height`, also added to `--json` as
+`coinbase_height`. Coinbases from before BIP 34, such as the genesis
+coinbase, have no such height, so the line is left out and the JSON field
+is `null`.
 The tests use the genesis coinbase and the
 first confirmed SegWit transaction (block 481,824).
 

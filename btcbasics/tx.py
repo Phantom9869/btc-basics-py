@@ -106,6 +106,49 @@ class Transaction(NamedTuple):
             and self.inputs[0].prev_index == COINBASE_INDEX
         )
 
+    @property
+    def total_output(self) -> int:
+        """Sum of all output values, in satoshis."""
+        return sum(vout.value for vout in self.outputs)
+
+    def coinbase_height(self) -> Optional[int]:
+        """Block height written at the start of a coinbase scriptSig (BIP 34).
+
+        Since BIP 34, the coinbase scriptSig must begin with the height of
+        the block, pushed as a minimally encoded script number. Returns None
+        for transactions that are not coinbase, and for coinbases whose
+        scriptSig does not start with such a push, such as blocks from
+        before BIP 34 (the genesis coinbase starts with the nBits value,
+        which is too large to be a block height).
+        Heights 1 to 16 may be written as OP_1 through OP_16.
+        """
+        if not self.is_coinbase:
+            return None
+        script = bytes(self.inputs[0].script_sig)
+        if not script:
+            return None
+        op = script[0]
+        if 0x51 <= op <= 0x60:  # OP_1 .. OP_16
+            return op - 0x50
+        if not 1 <= op <= 5 or len(script) < 1 + op:
+            return None
+        data = script[1 : 1 + op]
+        # Minimal encoding: the last byte must add information, so it cannot
+        # be 0x00 or 0x80 unless the byte before it has its high bit set.
+        if data[-1] in (0x00, 0x80) and (len(data) == 1 or not data[-2] & 0x80):
+            return None
+        negative = bool(data[-1] & 0x80)
+        value = int.from_bytes(bytes([data[-1] & 0x7F]) + data[:-1][::-1], "big")
+        if negative or value == 0:
+            return None
+        # Early coinbases, starting with the genesis block, begin with the
+        # 4-byte nBits value (0x1d00ffff for genesis). nBits always has an
+        # exponent of at least 0x1d, so it is at least 486,604,799, while a
+        # block height stays far below that. Treat such a push as not a height.
+        if value >= 486_604_799:
+            return None
+        return value
+
     def serialize(self, *, witness: Optional[bool] = None) -> bytes:
         """Serialize the transaction.
 

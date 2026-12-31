@@ -622,6 +622,10 @@ def cmd_tx(args):
         elif info.type == "nulldata" and info.data:
             desc += f" {info.data.hex()}"
         lines.append(f"  {i}: {vout.value} ({desc})")
+    height = tx.coinbase_height()
+    if height is not None:
+        lines.append(f"coinbase height: {height}")
+    lines.append(f"total out: {tx.total_output}")
     lines.extend(
         [
             f"locktime: {tx.describe_locktime()}",
@@ -640,6 +644,8 @@ def cmd_tx(args):
             "version": tx.version,
             "segwit": tx.segwit,
             "coinbase": tx.is_coinbase,
+            "coinbase_height": height,
+            "total_out": tx.total_output,
             "locktime": tx.locktime,
             "locktime_enforced": tx.locktime_enforced,
             "rbf": tx.signals_rbf,
